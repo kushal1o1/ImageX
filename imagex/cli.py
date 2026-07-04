@@ -13,6 +13,7 @@ from imagex import __version__
 from imagex.features import get_features
 from imagex.utils.file_ops import find_images
 from imagex.utils.progress import process_files
+from imagex.utils.wizard import BACK, run_steps
 
 console = Console()
 
@@ -103,7 +104,7 @@ def select_features() -> Optional[list[str]]:
     return selected
 
 
-def ask_output_mode() -> tuple[str, Optional[Path]]:
+def ask_output_mode() -> tuple[str, Optional[Path]] | str | None:
     mode = questionary.select(
         "Where should the processed images go?",
         choices=[
@@ -119,8 +120,13 @@ def ask_output_mode() -> tuple[str, Optional[Path]]:
                 title="Save to custom folder",
                 value="custom",
             ),
+            questionary.Separator(),
+            questionary.Choice(title="← Back", value=BACK),
         ],
     ).ask()
+
+    if mode == BACK:
+        return BACK
 
     output_dir = None
     if mode == "custom":
@@ -133,7 +139,7 @@ def ask_output_mode() -> tuple[str, Optional[Path]]:
     return mode, output_dir
 
 
-def select_files(all_files: list[Path]) -> Optional[list[Path]]:
+def select_files(all_files: list[Path]) -> list[Path] | str | None:
     if not all_files:
         return None
 
@@ -153,8 +159,12 @@ def select_files(all_files: list[Path]) -> Optional[list[Path]]:
 
     selected = questionary.checkbox(
         "Which images to process? (Space to toggle, Enter to confirm)",
-        choices=[all_choice] + file_choices,
+        choices=[all_choice, *file_choices, questionary.Separator(),
+                 questionary.Choice(title="← Back", value=BACK)],
     ).ask()
+
+    if selected and BACK in selected:
+        return BACK
 
     if not selected:
         return None
@@ -188,35 +198,36 @@ def main():
     try:
         show_banner()
 
-        selected = select_features()
-        if selected is None:
-            console.print("[yellow]No feature selected. Exiting.[/yellow]")
-            return
+        features = get_features()
 
         all_files = find_images(Path.cwd())
         if not all_files:
             console.print("[red]No image files found in current directory.[/red]")
-            console.print("[dim]Supported: .jpg .jpeg .png .webp .tiff .tif .bmp .gif .ico[/dim]")
+            console.print(
+                "[dim]Supported: .jpg .jpeg .png .webp .tiff .tif .bmp .gif .ico[/dim]"
+            )
             return
 
-        files = select_files(all_files)
-        if not files:
-            console.print("[yellow]No files selected. Exiting.[/yellow]")
+        def step_features(_results):
+            return select_features()
+
+        def step_files(_results):
+            files = select_files(all_files)
+            if files not in (None, BACK):
+                console.print(f"[green]Selected {len(files)} image(s)[/green]")
+            return files
+
+        def step_output(results):
+            selected = results[0]
+            needs_output = any(features[name].get("needs_output", True) for name in selected)
+            return ask_output_mode() if needs_output else ("overwrite", None)
+
+        result = run_steps([step_features, step_files, step_output])
+        if result is None:
+            console.print("[yellow]Nothing to do. Exiting.[/yellow]")
             return
 
-        console.print(f"[green]Selected {len(files)} image(s)[/green]")
-
-        features = get_features()
-        any_needs_output = any(
-            info.get("needs_output", True)
-            for name, info in features.items()
-            if name in selected
-        )
-
-        if any_needs_output:
-            mode, output_dir = ask_output_mode()
-        else:
-            mode, output_dir = "overwrite", None
+        selected, files, (mode, output_dir) = result
 
         for feature_name in selected:
             info = features[feature_name]
