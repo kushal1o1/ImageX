@@ -104,7 +104,7 @@ def select_features() -> Optional[list[str]]:
     return selected
 
 
-def ask_output_mode() -> tuple[str, Optional[Path]] | str:
+def ask_output_mode() -> tuple[str, Optional[Path]] | str | None:
     mode = questionary.select(
         "Where should the processed images go?",
         choices=[
