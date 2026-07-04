@@ -125,8 +125,8 @@ def ask_output_mode() -> tuple[str, Optional[Path]] | str | None:
         ],
     ).ask()
 
-    if mode == BACK:
-        return BACK
+    if mode in (BACK, None):
+        return mode
 
     output_dir = None
     if mode == "custom":
@@ -219,7 +219,10 @@ def main():
 
         def step_output(results):
             selected = results[0]
-            needs_output = any(features[name].get("needs_output", True) for name in selected)
+            needs_output = any(
+                features.get(name, {}).get("needs_output", True)
+                for name in selected
+            )
             return ask_output_mode() if needs_output else ("overwrite", None)
 
         result = run_steps([step_features, step_files, step_output])
