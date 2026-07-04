@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from imagex.cli import fmt_size, select_files
+from imagex.cli import BACK, ask_output_mode, fmt_size, select_files
 
 
 class TestFmtSize:
@@ -38,6 +38,26 @@ class TestSelectFiles:
         monkeypatch.setattr("questionary.checkbox", lambda *a, **kw: FakeCheckbox())
         result = select_files(files)
         assert result is None
+
+    def test_returns_back_sentinel(self, tmp_images: Path, monkeypatch):
+        files = sorted(tmp_images.iterdir())
+
+        class FakeCheckbox:
+            def ask(self):
+                return [BACK]
+
+        monkeypatch.setattr("questionary.checkbox", lambda *a, **kw: FakeCheckbox())
+        assert select_files(files) == BACK
+
+
+class TestAskOutputMode:
+    def test_returns_back_sentinel(self, monkeypatch):
+        class FakeSelect:
+            def ask(self):
+                return BACK
+
+        monkeypatch.setattr("questionary.select", lambda *a, **kw: FakeSelect())
+        assert ask_output_mode() == BACK
 
 
 def test_features_registered():
