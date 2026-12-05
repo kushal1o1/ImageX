@@ -11,12 +11,18 @@ def _register(module):
     run_func = getattr(module, "run", None)
     ask_args_func = getattr(module, "ask_args", None)
     needs_output = getattr(module, "NEEDS_OUTPUT_MODE", True)
+    # Batch features take every selected file at once and write one output
+    # (e.g. a multi-page PDF) instead of one output per file.
+    batch_func = getattr(module, "run_batch", None)
+    output_name = getattr(module, "OUTPUT_NAME", None)
 
     if name and run_func:
         REGISTRY[name] = {
             "name": name,
             "description": description,
             "run": run_func,
+            "run_batch": batch_func,
+            "output_name": output_name,
             "ask_args": ask_args_func,
             "needs_output": needs_output,
             "module": module.__name__,

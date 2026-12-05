@@ -79,3 +79,16 @@ def test_feature_registry_structure():
         assert "description" in info
         assert "run" in info
         assert callable(info["run"])
+
+    def test_cancelled_custom_path_returns_none(self, monkeypatch):
+        class FakeSelect:
+            def ask(self):
+                return "custom"
+
+        class FakeText:
+            def ask(self):
+                return None
+
+        monkeypatch.setattr("questionary.select", lambda *a, **kw: FakeSelect())
+        monkeypatch.setattr("questionary.text", lambda *a, **kw: FakeText())
+        assert ask_output_mode() is None

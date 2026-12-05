@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import Any, Callable, Optional
 
+from rich.console import Console
 from rich.progress import (
     BarColumn,
     Progress,
@@ -8,7 +9,7 @@ from rich.progress import (
     TimeRemainingColumn,
 )
 
-from imagex.utils.file_ops import backup_file, get_output_path
+from imagex.utils.file_ops import backup_file, get_batch_output_path, get_output_path
 
 
 def process_files(
@@ -47,3 +48,25 @@ def process_files(
                 )
 
             progress.advance(task)
+
+
+def process_batch(
+    files: list[Path],
+    batch_func: Callable[[list[Path], Path, dict[str, Any]], bool],
+    feature_name: str,
+    output_mode: str,
+    output_name: str,
+    output_dir: Optional[Path] = None,
+    args: Optional[dict[str, Any]] = None,
+):
+    """Run a feature that turns all selected files into one output file."""
+    console = Console()
+    try:
+        output_path = get_batch_output_path(files, output_mode, output_name, output_dir)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        batch_func(files, output_path, args or {})
+        console.print(
+            f"  [green]✓ {feature_name}: {len(files)} image(s) → {output_path}[/green]"
+        )
+    except Exception as e:
+        console.print(f"[red]✗ {feature_name}: {e}[/red]")
