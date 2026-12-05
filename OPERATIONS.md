@@ -171,6 +171,17 @@ No quality loss — uses Pillow's built-in transpose.
 
 ---
 
+## Convert to PDF
+
+Combines the selected images into **one PDF**, with one page per image. Each page is the full image, so a single image gives a one-page PDF.
+
+- Output is a single file named `imagex_output.pdf` in the chosen output folder.
+- Transparent images are flattened onto white. EXIF rotation is applied.
+- Only the first frame of animated GIFs is used.
+- Pillow only, no extra dependencies.
+
+---
+
 ## Planned Features
 
 See [CONTRIBUTION.md](CONTRIBUTION.md) for how to add new features.
