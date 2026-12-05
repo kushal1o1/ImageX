@@ -12,7 +12,7 @@ from rich.panel import Panel
 from imagex import __version__
 from imagex.features import get_features
 from imagex.utils.file_ops import find_images
-from imagex.utils.progress import process_files
+from imagex.utils.progress import process_batch, process_files
 from imagex.utils.wizard import BACK, run_steps
 
 console = Console()
@@ -239,14 +239,25 @@ def main():
             ask_args = info.get("ask_args")
             feature_args = ask_args(files) if ask_args else {}
             console.print(f"\n[bold]→ {info['name']}[/bold]")
-            process_files(
-                files=files,
-                process_func=info["run"],
-                feature_name=info["name"],
-                output_mode=mode,
-                output_dir=output_dir,
-                args=feature_args,
-            )
+            if info.get("run_batch"):
+                process_batch(
+                    files=files,
+                    batch_func=info["run_batch"],
+                    feature_name=info["name"],
+                    output_mode=mode,
+                    output_name=info["output_name"],
+                    output_dir=output_dir,
+                    args=feature_args,
+                )
+            else:
+                process_files(
+                    files=files,
+                    process_func=info["run"],
+                    feature_name=info["name"],
+                    output_mode=mode,
+                    output_dir=output_dir,
+                    args=feature_args,
+                )
 
         console.print("\n[bold green]✓ All done![/bold green]")
         _check_version()
