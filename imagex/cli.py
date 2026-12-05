@@ -134,6 +134,8 @@ def ask_output_mode() -> tuple[str, Optional[Path]] | str | None:
             "Enter output folder path:",
             validate=lambda p: len(p.strip()) > 0 or "Path cannot be empty",
         ).ask()
+        if custom is None:  # Ctrl+C / Esc on the prompt: cancel the flow
+            return None
         output_dir = Path(custom.strip())
 
     return mode, output_dir
