@@ -31,9 +31,12 @@ Converts images between different formats. Handles transparency correctly (RGBA 
 
 ## Compress / Optimize
 
-Reduces file size with a quality slider (1–100). Prints before/after size for every file.
+Reduces file size. Prints before/after size for every file. Two modes:
 
-**Format-specific behavior:**
+- **Target size (recommended):** enter a max size with a unit, e.g. `300kb`, `3mb`, or `1.5 MB` (no unit means KB). ImageX searches for the highest quality that stays under that size, so you never have to guess the quality number. For JPEG/WEBP it searches quality; for PNG it tries lossless first, then reduces the palette. If the target can't be reached, the smallest possible file is saved and a note is printed. If the image is already under the target, it is left unchanged (no re-encoding, so no quality loss).
+- **Quality slider (1–100):** the original behavior, for when you want a specific quality.
+
+**Format-specific behavior (quality mode):**
 
 | Format | Quality 50–100 | Quality 1–49 |
 |---|---|---|
